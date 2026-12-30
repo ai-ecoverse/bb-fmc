@@ -57,13 +57,17 @@ function connections(graph: Graph): string[] {
 
 function nodes(graph: Graph): string[] {
   const out: string[] = [];
+  let bare = 0;
+  /** What is in a structured agent or storage is part of it, and need not be joined to anything itself. */
+  const isPart = (node: GraphNode) => graph.clusters.some((cluster) => ["agent", "storage"].includes(cluster.kind) && cluster.members.includes(node));
   for (const node of graph.nodes) {
     const arcs = graph.edges.filter((edge) => edge.tail === node || edge.head === node);
     const name = nameOf(node).trim();
     const unnamed = name === "" || (node.attrs["label"] === "\\N" && /^[a-z]{0,3}\d*$/.test(node.name));
     if (["agent", "storage", "channel", "person", "transition", "entity", "relation"].includes(node.kind)) {
       const reified = node.kind === "relation" && graph.clusters.some((cluster) => cluster.kind === "entity" && cluster.label && cluster.members.includes(node));
-      if (unnamed && !reified) out.push(`The ${node.kind} "${node.name}" needs a label.`);
+      if (node.kind === "channel" && node.attrs["label"]?.trim() === "") bare += 1;
+      else if (unnamed && !reified) out.push(`The ${node.kind} "${node.name}" needs a label.`);
       else if (name.toLowerCase() === node.kind) out.push(`"${name}" only says what the shape says already. Name its purpose.`);
     }
     if (node.kind === "channel" && arcs.length < 2) out.push(`The channel "${name}" needs an agent at both ends.`);
@@ -83,8 +87,9 @@ function nodes(graph: Graph): string[] {
       const ways = graph.edges.filter((edge) => edge.tail === node && edge.arrowHead);
       if (ways.length > 1 && ways.filter((edge) => !edgeText(edge.attrs)).length > 1) out.push(`After the place "${name}" one of ${ways.length} ways is taken. Give all but one a condition.`);
     }
-    if (arcs.length === 0 && DIAGRAM[node.kind] !== undefined) out.push(`"${name}" isn't joined to anything.`);
+    if (arcs.length === 0 && DIAGRAM[node.kind] !== undefined && !isPart(node)) out.push(`"${name}" isn't joined to anything.`);
   }
+  if (bare > 0) out.push(`${bare} ${bare === 1 ? "channel has" : "channels have"} no label. Say what passes over it, unless its ends make that plain.`);
   return out;
 }
 

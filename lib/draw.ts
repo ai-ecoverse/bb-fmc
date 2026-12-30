@@ -1,7 +1,8 @@
 // A diagram from its DOT: sizes for what the author gave none, Graphviz's layout, the drawing.
 import type { Viz } from "@viz-js/viz";
 import { bodyOf, checkDot, dotInfo } from "./dot.js";
-import { drawLayout, edgeLines, FONT, halfShape, linesWidth, readGraph, wrap, type Drawn, type Graph, type GraphNode } from "./fmc.js";
+import { drawLayout, edgeLines, FONT, halfShape, linesWidth, measuredBy, readGraph, wrap, type Drawn, type Graph, type GraphNode, type Measure } from "./fmc.js";
+import { drawPlaced, isPlaced } from "./placed";
 import { review } from "./review";
 
 const PT = 72;
@@ -56,7 +57,11 @@ function sizes(graph: Graph): Map<string, [number, number]> {
 
 const quoted = (name: string) => `"${name.replace(/"/g, '\\"')}"`;
 
-export function draw(viz: Viz, dot: string, { title }: { title?: string } = {}): Diagram {
+export type DrawOptions = { title?: string; /** How wide text is in the font it will be shown in. */ measure?: Measure | null };
+
+export const draw = (viz: Viz, dot: string, { title, measure = null }: DrawOptions = {}): Diagram => measuredBy(measure, () => drawing(viz, dot, title));
+
+function drawing(viz: Viz, dot: string, title?: string): Diagram {
   const wrong = checkDot(dot);
   if (wrong !== null) throw new Error(wrong);
   const { start, end } = bodyOf(dot);
@@ -79,6 +84,7 @@ export function draw(viz: Viz, dot: string, { title }: { title?: string } = {}):
   // Lanes stand side by side, and time runs through all of them alike.
   if (graph.clusters.some((cluster) => cluster.kind === "lane")) more.push("newrank=true;");
   const name = title?.trim() || dotInfo("", dot).title;
-  const drawn = drawLayout(layout(` ${more.join(" ")} `), { title: name });
+  const second = layout(` ${more.join(" ")} `);
+  const drawn = isPlaced(graph) ? drawPlaced(second, { title: name }) : drawLayout(second, { title: name });
   return { ...drawn, title: name, problems: review(drawn, dot) };
 }

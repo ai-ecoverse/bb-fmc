@@ -1,0 +1,21 @@
+// A web shop whose author placed the nodes and zones by hand; only the lines are automatic.
+digraph {
+  label="Web shop";
+  subgraph cluster_front { label="SHOP"; tint=green; labeljust=l; at="250,110,500,220";
+    customer [fmc=person, label="Customer", at="100,70"];
+    order [fmc=channel, request=true, label="order", at="215,70"];
+    shop [label="Shop", at="340,70,120,50"];
+    cache [fmc=storage, label="Page cache", at="340,170,120,40"];
+  }
+  subgraph cluster_back { label="STOCK"; tint=blue; labeljust=l; at="250,340,500,240";
+    stock [fmc=storage, label="Stock", at="340,290,120,40"];
+    keeper [label="Stock keeping", at="340,400,120,44"];
+    supplier [fmc=storage, label="Supplier orders", at="100,400,130,40"];
+  }
+  customer -> order -> shop [dir=none];
+  shop -> cache [dir=both];
+  shop -> stock [dir=back];
+  keeper -> stock [dir=both];
+  keeper -> supplier;
+  keeper -> cache;
+}

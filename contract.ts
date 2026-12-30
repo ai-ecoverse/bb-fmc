@@ -1,5 +1,7 @@
 import { defineRpcContract } from "@get-bb/plugin-sdk";
 import { z } from "zod";
+import { noteSchema } from "./lib/notes";
+import { lookSchema } from "./lib/look";
 
 const threadId = z.string().regex(/^thr_[a-z0-9]{4,40}$/);
 const path = z.string().min(1).max(1000);
@@ -11,6 +13,13 @@ export const targetSchema = z.discriminatedUnion("kind", [
 export type DiagramTarget = z.infer<typeof targetSchema>;
 
 export const rpcContract = defineRpcContract({
+  /** The fonts and the theme from the settings. */
+  look: { input: z.object({}).strict(), output: lookSchema },
+  /** What the reader wrote at parts of a diagram, sent to the thread as one message. */
+  annotate: {
+    input: z.object({ threadId, title: z.string().max(300), file: path.nullable(), notes: z.array(noteSchema).min(1).max(50) }).strict(),
+    output: z.object({ delivery: z.enum(["sent", "archived"]) }).strict(),
+  },
   /** The text of a diagram's file, or null when there is none. */
   read: { input: z.object({ target: targetSchema }).strict(), output: z.object({ text: z.string().nullable() }).strict() },
 });

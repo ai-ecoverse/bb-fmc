@@ -5,20 +5,21 @@ import plugin from "../server";
 let dispose: (() => Promise<void>) | null = null;
 afterEach(async () => { await dispose?.(); dispose = null; });
 
-async function host(content: string) {
+async function host(content: string, archivedAt: number | null = null) {
+  const send = vi.fn(async (_: { input: { text: string }[] }) => ({ delivery: "sent" }) as never);
   const read = vi.fn(async (_: { path: string }) => ({ content, contentEncoding: "utf8", sizeBytes: content.length }) as never);
   const write = vi.fn(async (_: { path: string; content: string }) => ({ outcome: "written" }) as never);
   const { bb, harness } = createFakePluginHost({
     pluginId: "fmc",
     sdk: {
-      threads: { get: async () => ({ environmentId: "env_1" }) as never, storageLocation: async () => ({ storageRootPath: "/data/thr", hostId: "h" }) as never },
+      threads: { get: async () => ({ environmentId: "env_1", archivedAt }) as never, send: send as never, storageLocation: async () => ({ storageRootPath: "/data/thr", hostId: "h" }) as never },
       environments: { get: async () => ({ path: "/work", hostId: "h" }) as never },
       files: { read: read as never, write: write as never },
     },
   });
   await plugin(bb);
   dispose = () => harness.lifecycle.dispose();
-  return { harness, read, write, run: (...argv: string[]) => harness.behavior.runCli([...argv, "--thread", "thr_abcd2345"]) };
+  return { harness, send, read, write, run: (...argv: string[]) => harness.behavior.runCli([...argv, "--thread", "thr_abcd2345"]) };
 }
 const GOOD = "digraph { Desk -> Offers; Offers [fmc=storage] }";
 
@@ -41,4 +42,19 @@ it("reads diagrams only, and only inside the folder", async () => {
   expect(await ask("a.fmc.dot")).toEqual({ text: GOOD });
   for (const path of ["../a.fmc.dot", "/etc/a.fmc.dot", "a.txt"]) await expect(ask(path)).rejects.toThrow();
   expect(read).toHaveBeenCalledTimes(1);
+});
+it("sends notes as one message, and none to an archived thread", async () => {
+  const input = { threadId: "thr_abcd2345", title: "Agency", file: null, notes: [{ on: "agent “Desk”", id: "desk", comment: "Call it\nReservations" }] };
+  const open = await host(GOOD);
+  expect(await open.harness.behavior.callRpc("annotate", input)).toEqual({ delivery: "sent" });
+  expect(open.send.mock.calls[0]![0].input[0]!.text).toBe("My notes on the FMC diagram “Agency”:\n\n1. agent “Desk” (`desk`): Call it\n   Reservations");
+  await dispose!();
+  const archived = await host(GOOD, 1);
+  expect(await archived.harness.behavior.callRpc("annotate", input)).toEqual({ delivery: "archived" });
+  expect(archived.send).not.toHaveBeenCalled();
+});
+it("saves in the theme that is asked for", async () => {
+  const { run, write } = await host(GOOD);
+  await run("render", "a.fmc.dot", "--theme", "dark");
+  expect(write.mock.calls[0]![0].content).not.toContain("#ffffff");
 });

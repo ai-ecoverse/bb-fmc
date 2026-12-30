@@ -2,6 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { instance, type Viz } from "@viz-js/viz";
 import { beforeAll, describe, expect, it } from "vitest";
 import { draw } from "@/lib/draw";
+import { bridgesOf } from "@/lib/fmc.js";
+import { fontsOf, PLAIN } from "@/lib/look";
+import { standalone } from "@/lib/styles";
 import { crossings } from "@/lib/review";
 
 let viz: Viz;
@@ -15,7 +18,7 @@ describe("the examples", () => {
     ...[...skill.matchAll(/^```fmc\n([\s\S]*?)^```/gm)].map((m, i) => [`skill ${i + 1}`, m[1]!] as const),
     ...readdirSync("examples").filter((f) => f.endsWith(".fmc.dot")).map((f) => [f, readFileSync(`examples/${f}`, "utf8")] as const),
   ];
-  it("are all there", () => expect(samples).toHaveLength(6));
+  it("are all there", () => expect(samples).toHaveLength(7));
   for (const [name, dot] of samples) {
     for (const way of ["TB", "LR"]) {
       it(`${name} is fine, ${way}`, () => {
@@ -112,4 +115,83 @@ describe("what a diagram may contain", () => {
     expect(() => draw(viz, "digraph {\n a [fmc=wizard] }")).toThrow(/line 2/);
   });
   it("says where it is wrong", () => expect(() => draw(viz, "digraph {\n a -> }")).toThrow(/^line 2/));
+});
+
+describe("placed by hand", () => {
+  const dot = readFileSync("examples/placed.fmc.dot", "utf8");
+  it("keeps the places and sizes, and runs no line through a node", () => {
+    const { graph, routes } = draw(viz, dot);
+    expect(graph.nodes.find((n) => n.name === "shop")).toMatchObject({ x: 340, y: 70, w: 120, h: 50 });
+    expect(graph.clusters.find((c) => c.name === "cluster_back")).toMatchObject({ x0: 0, y0: 220, x1: 500, y1: 460 });
+    for (const { edge, points } of routes) {
+      for (const other of graph.nodes.filter((n) => n !== edge.tail && n !== edge.head && n.kind !== "channel")) {
+        points.slice(1).forEach(([x, y], i) => {
+          const [px, py] = points[i]!;
+          const hit = Math.max(x, px) > other.x - other.w / 2 && Math.min(x, px) < other.x + other.w / 2 && Math.max(y, py) > other.y - other.h / 2 && Math.min(y, py) < other.y + other.h / 2;
+          expect(hit, `${edge.tail.name} to ${edge.head.name} through ${other.name}`).toBe(false);
+        });
+      }
+    }
+  });
+  it("draws a frame without a place around what is in it", () => {
+    const { graph } = draw(viz, 'digraph { subgraph cluster_a { fmc=agent; a [at="100,100,80,40"]; b [at="300,100,80,40"] } }');
+    expect(graph.clusters[0]!.x1 - graph.clusters[0]!.x0).toBe(304);
+  });
+  it("says what is missing or no place", () => {
+    expect(() => draw(viz, 'digraph { a [at="1,2"]; b }')).toThrow("Missing on b");
+    expect(() => draw(viz, 'digraph { a [at="here"] }')).toThrow("is no place");
+    expect(() => draw(viz, 'digraph { a [at="1,2,1e99,5"] }')).toThrow("is no place");
+  });
+});
+
+describe("the look", () => {
+  const dot = "digraph { subgraph cluster_z { tint=green; label=Z; subgraph cluster_a { fmc=agent; label=A; x } } }";
+  it("tints a zone, not the agents in it, and takes known tints only", () => {
+    expect(count(draw(viz, dot).svg, /fmc-tint-green/g)).toBe(1);
+    expect(() => draw(viz, 'digraph { x [tint="red; }"] }')).toThrow();
+  });
+  it("saves pictures light, dark, or as the reader's device is", () => {
+    const { svg } = draw(viz, dot);
+    const paper = (theme: "light" | "dark" | "auto") => standalone(svg, PLAIN, "", theme);
+    expect(paper("light")).toContain(".fmc-paper { fill: #ffffff; }");
+    expect(paper("light")).not.toContain("@media");
+    expect(paper("dark")).not.toContain("#ffffff");
+    expect(paper("auto")).toContain("prefers-color-scheme: dark");
+    expect(paper("auto")).not.toContain("var(");
+  });
+  it("takes the diagram's font first, and nothing that is no font name", () => {
+    expect(fontsOf({ ...PLAIN, font: "Helvetica, sans-serif" }, "Adobe Clean").text).toEqual(["'Adobe Clean'", "'Helvetica'", "sans-serif"]);
+    expect(fontsOf({ ...PLAIN, font: "x'; } body { color: red" }, "").text).toEqual([]);
+  });
+  it("makes nodes as wide as the font needs", () => {
+    const width = (wide: number) => node("Reservations", draw(viz, "digraph { Reservations }", { measure: (text, size) => text.length * size * wide })).w;
+    expect(width(1)).toBeGreaterThan(width(0.5));
+  });
+});
+
+it("doesn't take a part of an agent, or a frame named for a whole chain, for a mistake", () => {
+  const { problems } = draw(viz, 'digraph { subgraph cluster_a { fmc=agent; label="A"; desk; idle } clerk -> c -> desk [dir=none, lhead=cluster_a]; c [fmc=channel, label="asks"] }');
+  expect(problems).toEqual([]);
+});
+
+it("bridges a crossing, but no corner, no end, and nothing beyond the line", () => {
+  const level: [number, number][] = [[0, 50], [200, 50]];
+  const steep = (x: number, y0 = 0): [number, number][] => [[x, y0], [x, 100]];
+  expect(bridgesOf([level, steep(100)])[0]![0]).toEqual([100]);
+  expect(bridgesOf([level, steep(300)])[0]![0]).toEqual([]);
+  expect(bridgesOf([level, steep(3)])[0]![0]).toEqual([]);
+  expect(bridgesOf([level, steep(100, 50)])[0]![0]).toEqual([]);
+});
+it("curves the two arcs of a modifying access away from each other, side by side too", () => {
+  for (const rank of ["", "{ rank=same; a; s }"]) {
+    const { svg } = draw(viz, `digraph { a -> s [dir=both]; s [fmc=storage]; ${rank} }`);
+    expect(new Set(svg.match(/class="fmc-edge" d="M[^"]* C[^"]*"/g)).size).toBe(2);
+  }
+});
+it("writes the names of zones large, beside them, in one size", () => {
+  const { svg, width } = draw(viz, readFileSync("examples/placed.fmc.dot", "utf8"));
+  const sizes = [...svg.matchAll(/class="fmc-zone fmc-zone-\w+"[^>]*font-size="([\d.]+)"[^>]*>(\w+)</g)];
+  expect(sizes.map((m) => m[2])).toEqual(["SHOP", "STOCK"]);
+  expect(new Set(sizes.map((m) => m[1])).size).toBe(1);
+  expect(width).toBeGreaterThan(520);
 });
