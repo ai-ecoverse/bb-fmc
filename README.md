@@ -54,6 +54,9 @@ It needs bb 0.52 or newer.
 - `components/canvas.tsx` is the canvas. It is a frame of its own, because the
   annotation editor, from [mcpcat](https://github.com/ai-ecoverse/mcpcat), works on
   a whole page. `lib/notes.ts` words what it sends.
+- `lib/shapes.ts` gives a drawing as shapes and texts with roles instead of colors: the
+  `draw` call, for apps that paint it themselves. It reads the finished SVG, so a new
+  class in `lib/styles.ts` needs its look there too.
 - `app.tsx` and `components/` show it in bb; `server.ts` has the commands.
 
 Everything from a diagram goes into the page through `esc` or a list of known

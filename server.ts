@@ -13,6 +13,7 @@ import { draw } from "./lib/draw";
 import { measureWith, readFont } from "./lib/font-file";
 import { notesText } from "./lib/notes";
 import { PLAIN, THEMES, type Look } from "./lib/look";
+import { measureBySigns, shownOf } from "./lib/shapes";
 import { standalone } from "./lib/styles";
 
 export type { rpcContract } from "./contract";
@@ -72,8 +73,19 @@ export default async function plugin(bb: BbPluginApi) {
     }
   }
 
+  let viz: ReturnType<typeof instance> | null = null;
   bb.rpc.register(rpcContract, {
     look: () => look(),
+    async draw({ dot, widths }) {
+      viz ??= instance();
+      try {
+        return { diagram: shownOf(draw(await viz, dot, { measure: widths ? measureBySigns(widths) : null })), why: "" };
+      } catch (error) {
+        // What failed can leave Graphviz in a bad state: the next diagram gets a new one.
+        viz = null;
+        return { diagram: null, why: error instanceof Error ? error.message : String(error) };
+      }
+    },
     async annotate({ threadId, title, file, notes }) {
       const thread = await bb.sdk.threads.get({ threadId });
       if (thread.archivedAt !== null) return { delivery: "archived" as const };

@@ -31,9 +31,9 @@ export function measureWith(look: Look, own: string): Measure | null {
   const [font, code] = [ownText ? null : fontIn(look.fontFile), fontIn(look.codeFontFile)];
   const room = text.length > 0 ? 1.08 : 1;
   if (font === null && code === null && room === 1) return null;
-  return (string, size, mono) => {
+  return (string, size, mono, bold) => {
     const known = mono ? code : font;
-    if (known !== null) return (known.layout(string).advanceWidth / known.unitsPerEm) * size;
-    return measuredBy(null, () => textWidth(string, size, mono)) * (mono ? 1 : room);
+    if (known !== null) return (known.layout(string).advanceWidth / known.unitsPerEm) * size * (bold && !mono ? 1.12 : 1);
+    return measuredBy(null, () => textWidth(string, size, mono, bold)) * (mono ? 1 : room);
   };
 }

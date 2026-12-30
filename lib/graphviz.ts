@@ -39,8 +39,8 @@ async function measureIn({ text, code }: { text: string; code: string }): Promis
   const context = document.createElement("canvas").getContext("2d");
   if (!context) return null;
   await Promise.all([text, code].map((family) => document.fonts?.load(`12px ${family}`).catch(() => [])));
-  return (string, size, mono) => {
-    context.font = `${size}px ${mono ? code : text}`;
+  return (string, size, mono, bold) => {
+    context.font = `${bold ? 700 : 400} ${size}px ${mono ? code : text}`;
     return context.measureText(string).width;
   };
 }

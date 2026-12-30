@@ -58,3 +58,10 @@ it("saves in the theme that is asked for", async () => {
   await run("render", "a.fmc.dot", "--theme", "dark");
   expect(write.mock.calls[0]![0].content).not.toContain("#ffffff");
 });
+it("draws for an app, or says why not, and draws the next one", async () => {
+  const { harness } = await host(GOOD);
+  expect(await harness.behavior.callRpc("draw", { dot: "digraph { a -> }" })).toEqual({ diagram: null, why: expect.stringMatching(/^line 1/) });
+  const wide = Object.fromEntries([..."DeskOffers"].map((sign) => [sign, 2]));
+  const [plain, broad] = await Promise.all([harness.behavior.callRpc("draw", { dot: GOOD }), harness.behavior.callRpc("draw", { dot: GOOD, widths: { text: wide, bold: {}, code: {} } })]) as { diagram: { box: number[] } }[];
+  expect(broad!.diagram.box[2]).toBeGreaterThan(plain!.diagram.box[2]!);
+});
