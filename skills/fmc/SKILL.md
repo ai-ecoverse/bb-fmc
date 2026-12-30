@@ -27,7 +27,7 @@ Write the diagram to `$BB_THREAD_STORAGE/<name>.fmc.dot` and run
 
 ```sh
 bb fmc check <name>.fmc.dot     # what is wrong, and what the guidelines say
-bb fmc render <name>.fmc.dot    # saves <name>.svg beside it, black on white
+bb fmc render <name>.fmc.dot    # saves <name>.svg beside it; --theme light, dark or auto
 ```
 
 `--source workspace` takes a file of the thread's folder. Fix what `check` says,
@@ -64,6 +64,10 @@ digraph {
 - Frames, `subgraph cluster_…`: `fmc=group` (gray area, the default), `agent` or
   `storage` (a node with parts inside), `set` (unrelated nodes accessed alike),
   `ushape`. `dashed=true` on a `storage` frame is structure variance.
+- `tint=yellow|green|cyan|blue|pink|gray` on a frame tells zones apart, such as
+  edge, pipeline and author. Tint zones, not single nodes, and only when there are
+  several. Their names are written large beside them, so keep them to a word or two;
+  `labeljust=r` prefers the right side. Dashed or dotted edges (`style=dashed`) are for what happens only sometimes.
 - The system of interest goes in the middle, people above it, other systems beside.
 - Name agents by their task and storages by their content, with nouns.
 
@@ -137,5 +141,16 @@ graph {
 - An edge to a whole frame names a node in it and the frame:
   `x -> a [lhead=cluster_x]`, or `ltail` at the start.
 - `width` and `height` (in inches) make a node larger because it matters more.
+- To keep an arrangement someone made by hand, or one that must not change, give
+  every node `at="x,y"` or `at="x,y,width,height"` in px, x and y being the middle.
+  Zones and other frames take `at="x,y,width,height"`, or go around their nodes.
+  Leave 40 px or more between nodes; the lines find their way. Otherwise leave `at` out.
+- `fontname="Adobe Clean"` on the graph asks for a font. Use it only when asked to.
 - Keep to about 30 nodes. Split larger ones, and keep the layout alike between levels.
 - At most 64 KB and 400 nodes. Return and stack places aren't drawn yet.
+
+## Notes from the reader
+
+The reader can annotate a diagram. Their notes come as a message that names each
+part, with its name in the DOT in backticks. Change the diagram accordingly and show
+it again, or say why not.

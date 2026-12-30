@@ -7,15 +7,46 @@ import {
   type PluginFileOpenerProps,
 } from "@get-bb/plugin-sdk/app";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Drawing, Note } from "@/components/drawing";
+import { Drawing, Note, type Send } from "@/components/drawing";
+import { PLAIN, type Look } from "@/lib/look";
 import type { DiagramTarget, rpcContract } from "@/contract";
 
-function Fence({ code, status, Original }: ExperimentalCodeFenceRendererProps) {
-  if (status === "streaming") return <Note>Drawing…</Note>;
-  if (status === "unclosed" || code.trim() === "") return <Original />;
+/** The fonts and the theme from the settings, asked for once for the page; null until they are there. */
+let known: Look | null = null;
+let asked: Promise<Look> | null = null;
+function useLook(): Look | null {
+  const rpc = useRpc<typeof rpcContract>();
+  const [look, setLook] = useState(known);
+  const load = useCallback(() => {
+    asked ??= rpc.call("look", {}).catch(() => PLAIN).then((found) => (known = found));
+    void asked.then(setLook);
+  }, [rpc]);
+  useEffect(load, [load]);
+  useRealtime("look", () => {
+    // Every diagram on the page hears this; the first one asks for all.
+    if (asked !== null && known !== null) { asked = null; known = null; }
+    load();
+  });
+  return look;
+}
+
+/** Sends notes to the diagram's thread; null when it has none. */
+function useSend(threadId: string | null, file: string | null): Send | null {
+  const rpc = useRpc<typeof rpcContract>();
+  return useMemo(() => (threadId === null ? null : async (title, notes) => {
+    const { delivery } = await rpc.call("annotate", { threadId, title: title.slice(0, 300), file, notes });
+    if (delivery === "archived") throw new Error("This thread is archived. Take it out of the archive first.");
+  }), [rpc, threadId, file]);
+}
+
+function Fence({ code, status, message, Original }: ExperimentalCodeFenceRendererProps) {
+  const look = useLook();
+  const send = useSend(message.threadId, null);
+  if (status === "streaming" || (look === null && status === "closed")) return <Note>Drawing…</Note>;
+  if (status === "unclosed" || look === null || code.trim() === "") return <Original />;
   return (
     <WideBlock fit="content">
-      <Drawing dot={code} source={<Original />} />
+      <Drawing dot={code} look={look} send={send} source={<Original />} />
     </WideBlock>
   );
 }
@@ -47,9 +78,11 @@ function Opener({ path, source, Original }: PluginFileOpenerProps) {
     return null;
   }, [source.kind, threadId, environmentId, path]);
   const { text, loading } = useFile(target);
+  const look = useLook();
+  const send = useSend(threadId, path);
   if (target === null) return <Original />;
-  if (loading) return null;
-  return <div className="h-full overflow-y-auto p-4">{text === null ? <Note>This diagram can't be found.</Note> : <Drawing dot={text} />}</div>;
+  if (loading || look === null) return null;
+  return <div className="h-full p-3">{text === null ? <Note>This diagram can't be found.</Note> : <Drawing dot={text} look={look} send={send} fill />}</div>;
 }
 
 export default definePluginApp((app) => {
