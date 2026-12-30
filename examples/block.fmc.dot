@@ -1,0 +1,19 @@
+// Who acts in a travel agency, and what they share.
+digraph {
+  label="Travel agency";
+  customer [fmc=person, label="Customer"];
+  booking [fmc=channel, request=true, label="booking"];
+  subgraph cluster_agency {
+    fmc=agent; label="Travel agency";
+    desk [fmc=agent, label="Reservation desk"];
+    info [fmc=agent, label="Information desk"];
+    offers [fmc=storage, label="Offers"];
+    reservations [fmc=storage, label="Reservations"];
+  }
+  question [fmc=channel, request=true, label="questions"];
+  customer -> booking -> desk [dir=none];
+  customer -> question -> info [dir=none];
+  desk -> reservations [dir=both];
+  desk -> offers [dir=back];
+  info -> offers [dir=back];
+}

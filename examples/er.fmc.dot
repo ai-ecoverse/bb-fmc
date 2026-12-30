@@ -1,0 +1,20 @@
+// What there is in a travel agency.
+graph {
+  label="Tours";
+  node [fmc=entity];
+  subgraph cluster_passenger { fmc=entity; label="Passenger"; first [label="First-time customer"]; regular [label="Regular customer"]; }
+  split [fmc=partition];
+  business [label="Business customer"]; private [label="Private customer"];
+  tour [label="Tour"]; vehicle [label="Vehicle"]; seat [label="Seat"]; route [label="Route"];
+  reserves [fmc=relation, label="Reservation"];
+  uses [fmc=relation, label="uses", one=vehicle, from=tour];
+  belongs [fmc=relation, label="belongs to", one=vehicle, from=seat];
+  follows [fmc=relation, label="follows", one=route, from=tour];
+  first -- split [ltail=cluster_passenger];
+  split -- business; split -- private;
+  regular -- reserves [ltail=cluster_passenger, cardinality="0..n"];
+  reserves -- tour; reserves -- seat [cardinality="0..1"];
+  tour -- uses -- vehicle;
+  seat -- belongs -- vehicle;
+  tour -- follows -- route;
+}

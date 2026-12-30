@@ -1,0 +1,29 @@
+// What happens when a ticket is bought.
+digraph {
+  label="Buying a ticket";
+  node [fmc=place];
+  subgraph cluster_customer {
+    fmc=lane; label="Customer";
+    start [token=true];
+    order [fmc=transition, label="order ticket"];
+    pay [fmc=transition, label="pay"];
+    done;
+  }
+  subgraph cluster_agency {
+    fmc=lane; label="Travel agency";
+    ordered; checked;
+    check [fmc=transition, label="check availability"];
+    refuse [fmc=transition, label="offer another date"];
+    fork [fmc=bar];
+    p1; p2;
+    issue [fmc=transition, label="issue ticket"];
+    bill [fmc=transition, label="request payment"];
+    billed; issued;
+  }
+  start -> order -> ordered -> check -> checked;
+  checked -> fork [condition="seat free"];
+  checked -> refuse [condition="else"];
+  fork -> p1 -> issue -> issued;
+  fork -> p2 -> bill -> billed;
+  billed -> pay; issued -> pay; pay -> done;
+}

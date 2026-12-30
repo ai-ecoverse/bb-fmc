@@ -1,0 +1,15 @@
+export type Attrs = Record<string, string | undefined>;
+export type Run = { text: string; code: boolean };
+export type GraphNode = { name: string; kind: string; attrs: Attrs; x: number; y: number; w: number; h: number; u: number; v: number; rank: number; arcs: number };
+export type GraphEdge = { attrs: Attrs; tail: GraphNode; head: GraphNode; arrowHead: boolean; arrowTail: boolean; lhead: string | null; ltail: string | null; shift: number };
+export type Cluster = { name: string; kind: string; label: string; members: GraphNode[] };
+export type Graph = { lr: boolean; nodes: GraphNode[]; edges: GraphEdge[]; clusters: Cluster[] };
+export type Drawn = { svg: string; width: number; height: number; graph: Graph; routes: { edge: GraphEdge; points: [number, number][] }[] };
+export const FONT: { label: number; note: number; small: number };
+export function wrap(text: string, width: number, size?: number, max?: number): Run[][];
+export function linesWidth(lines: Run[][], size: number): number;
+export function edgeLines(attrs: Attrs): Run[][];
+export function edgeText(attrs: Attrs): string;
+export function halfShape(node: { kind: string; attrs: Attrs; arcs: number }): [number, number] | null;
+export function readGraph(json: unknown): Graph;
+export function drawLayout(json: unknown, options?: { title?: string }): Drawn;

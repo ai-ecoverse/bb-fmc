@@ -1,0 +1,37 @@
+{
+  "name": "bb-plugin-fmc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Draws FMC block diagrams, Petri nets and E/R diagrams in chat, and checks them against the FMC visualization guidelines.",
+  "license": "Apache-2.0",
+  "keywords": ["bb", "bb-plugin", "fmc", "diagram", "graphviz"],
+  "engines": { "bb": ">=0.52", "bbPluginSdk": ">=0.6.255" },
+  "bb": {
+    "name": "FMC Diagrams",
+    "description": "Draws FMC block diagrams, Petri nets and E/R diagrams in chat, and checks them against the FMC visualization guidelines.",
+    "branding": { "icon": "./assets/icon.svg" },
+    "server": "./server.ts",
+    "app": "./app.tsx",
+    "skills": ["skills"]
+  },
+  "scripts": { "test": "vitest run", "typecheck": "tsc --noEmit", "build": "bb plugin build ." },
+  "dependencies": { "@viz-js/viz": "3.31.0", "zod": "4.6.7" },
+  "devDependencies": {
+    "@get-bb/plugin-sdk": "0.6.255",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "26.6.12",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "better-sqlite3": "13.2.0",
+    "cron-parser": "5.12.0",
+    "hono": "4.13.28",
+    "jsdom": "31.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}
