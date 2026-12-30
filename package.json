@@ -5,40 +5,18 @@
   "type": "module",
   "description": "Draws FMC block diagrams, Petri nets and E/R diagrams in chat, and checks them against the FMC visualization guidelines.",
   "license": "Apache-2.0",
-  "keywords": [
-    "bb",
-    "bb-plugin",
-    "fmc",
-    "diagram",
-    "graphviz"
-  ],
-  "engines": {
-    "bb": ">=0.52",
-    "bbPluginSdk": ">=0.6.255"
-  },
+  "keywords": ["bb", "bb-plugin", "fmc", "diagram", "graphviz"],
+  "engines": { "bb": ">=0.52", "bbPluginSdk": ">=0.6.255" },
   "bb": {
     "name": "FMC Diagrams",
     "description": "Draws FMC block diagrams, Petri nets and E/R diagrams in chat, and checks them against the FMC visualization guidelines.",
-    "branding": {
-      "icon": "./assets/icon.svg"
-    },
+    "branding": { "icon": "./assets/icon.svg" },
     "server": "./server.ts",
     "app": "./app.tsx",
-    "skills": [
-      "skills"
-    ]
+    "skills": ["skills"]
   },
-  "scripts": {
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "build": "bb plugin build ."
-  },
-  "dependencies": {
-    "@ai-ecoverse/mcpcat": "0.40.1",
-    "@viz-js/viz": "3.31.0",
-    "fontkit": "3.1.1",
-    "zod": "4.6.7"
-  },
+  "scripts": { "test": "vitest run", "typecheck": "tsc --noEmit", "build": "bb plugin build ." },
+  "dependencies": { "@ai-ecoverse/mcpcat": "0.40.1", "@viz-js/viz": "3.32.0", "fontkit": "3.1.1", "zod": "4.6.7" },
   "devDependencies": {
     "@get-bb/plugin-sdk": "0.6.255",
     "@testing-library/dom": "10.4.2",
