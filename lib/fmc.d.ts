@@ -4,7 +4,7 @@ export type GraphNode = { name: string; kind: string; attrs: Attrs; x: number; y
 export type GraphEdge = { attrs: Attrs; tail: GraphNode; head: GraphNode; arrowHead: boolean; arrowTail: boolean; lhead: string | null; ltail: string | null; shift: number };
 export type Cluster = { name: string; up: string | null; kind: string; depth: number; attrs: Attrs; label: string; lp: [number, number] | null; members: GraphNode[]; x0: number; y0: number; x1: number; y1: number; u0: number; u1: number; v0: number; v1: number };
 export type Graph = { lr: boolean; width: number; height: number; labeljust?: string; toXY: (u: number, v: number) => [number, number]; nodes: GraphNode[]; edges: GraphEdge[]; clusters: Cluster[] };
-export type Drawn = { svg: string; width: number; height: number; graph: Graph; routes: { edge: GraphEdge; points: [number, number][]; /** As it is drawn, in px. */ drawn?: [number, number][] }[] };
+export type Drawn = { svg: string; width: number; height: number; graph: Graph; routes: { edge: GraphEdge; points: [number, number][]; /** As it is drawn, in px; a curve as points along it. */ drawn?: [number, number][] }[] };
 export const FONT: { label: number; note: number; small: number };
 export type Measure = (text: string, size: number, mono: boolean, bold: boolean) => number;
 export function measuredBy<T>(by: Measure | null, draw: () => T): T;

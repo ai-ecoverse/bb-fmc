@@ -42,3 +42,24 @@ it("measures by the signs it is given, and guesses the others", () => {
   expect([measure("aa", 10, false, false), measure("a", 10, false, true), measure("a", 10, true, false), measure("👩‍👩‍👧", 10, false, false)]).toEqual([20, 30, 5, 20]);
   expect(measure("m", 10, false, false)).toBeGreaterThan(0);
 });
+it("gives a bowed line the points and the box of its curve, not of the straight line between its ends", () => {
+  for (const rank of ["", "{ rank=same; a; s }"]) {
+    const { shapes, parts } = shown(`digraph { a -> s [dir=both]; s [fmc=storage]; ${rank} }`);
+    const curves = shapes.filter((s) => s.kind === "path" && s.d.includes("C"));
+    expect(curves).toHaveLength(2);
+    for (const curve of curves) {
+      const [p, c1, c2, q] = [...(curve as { d: string }).d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+      const { points, box: [x, y, w, h] } = parts[curve.part!]!;
+      for (let t = 0; t <= 1; t += 0.05) {
+        const [cx, cy] = [0, 1].map((k) => (1 - t) ** 3 * p![k]! + 3 * (1 - t) ** 2 * t * c1![k]! + 3 * (1 - t) * t ** 2 * c2![k]! + t ** 3 * q![k]!) as [number, number];
+        const away = Math.min(...points!.slice(1).map(([bx, by], i) => {
+          const [ax, ay] = points![i]!;
+          const along = Math.max(0, Math.min(1, ((cx - ax) * (bx - ax) + (cy - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+          return Math.hypot(cx - ax - along * (bx - ax), cy - ay - along * (by - ay));
+        }));
+        expect(away).toBeLessThan(0.2);
+        expect(cx > x - 0.2 && cx < x + w + 0.2 && cy > y - 0.2 && cy < y + h + 0.2).toBe(true);
+      }
+    }
+  }
+});
